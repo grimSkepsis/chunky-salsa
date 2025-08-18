@@ -24,7 +24,16 @@ async function main() {
 
   // Get command line flags
   const flags = getCommandLineArgs();
-  console.log("Flags:", flags);
+
+  if (!flags.indexName) {
+    console.error("Error: indexName is not set");
+    return;
+  }
+
+  if (!flags.namespace) {
+    console.error("Error: namespace is not set");
+    return;
+  }
 
   const pinecone = new Pinecone({
     apiKey: process.env.PINECONE_API_KEY ?? "<no-key>",
@@ -34,6 +43,7 @@ async function main() {
   const indexName =
     (flags.indexName as string) ||
     (process.env.PINECONE_INDEX_NAME ?? "<no-index>");
+
   const index = pinecone.Index(indexName);
 
   // Get namespace from command line flag, fallback to environment variable or default
@@ -41,7 +51,10 @@ async function main() {
     (flags.namespace as string) ||
     (process.env.PINECONE_NAMESPACE ?? "default");
 
-  const chunks = JSON.parse(fs.readFileSync("local/chunks.json", "utf8"));
+  const fileName = flags.fileName as string;
+  const chunks = JSON.parse(
+    fs.readFileSync(`local/${fileName}-chunks.json`, "utf8")
+  );
 
   console.log(
     `Upserting ${chunks.length} chunks to index: ${indexName}, namespace: ${namespace}`

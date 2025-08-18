@@ -12,7 +12,6 @@
     "start": "node build/index.js",
     "chunk": "npm run build && npm run start",
     "upsert": "npm run build && node build/upsert-to-vector.js"
-    
   },
   "devDependencies": {
     "typescript": "^5.9.2"
