@@ -21,9 +21,7 @@ async function main() {
     const text = fs.readFileSync(outputPath, 'utf-8');
     
     console.log(`Extracted ${text.length} characters of text`);
-    
-    // Clean up the temporary text file
-    fs.unlinkSync(outputPath);
+    console.log(`Text saved to: ${outputPath}`);
     
     // Create a token chunker with default options
     console.log('Creating token chunker...');
@@ -33,19 +31,27 @@ async function main() {
     console.log('Chunking text...');
     const chunks = await chunker.chunk(text);
 
-    // Print the chunks
-    console.log(`\nGenerated ${chunks.length} chunks:`);
-    console.log('='.repeat(50));
+    // Save chunks to JSON file
+    const chunksData = chunks.map((chunk, index) => ({
+      chunkNumber: index + 1,
+      tokenCount: chunk?.tokenCount || 0,
+      text: chunk?.text || '',
+      startIndex: chunk?.startIndex || 0,
+      endIndex: chunk?.endIndex || 0
+    }));
     
-    for (let i = 0; i < chunks.length; i++) {
-      const chunk = chunks[i];
-      if (chunk) {
-        console.log(`\nChunk ${i + 1} (${chunk.tokenCount} tokens):`);
-        console.log('-'.repeat(30));
-        console.log(chunk.text);
-        console.log('-'.repeat(30));
-      }
-    }
+    const chunksPath = 'local/chunks.json';
+    fs.writeFileSync(chunksPath, JSON.stringify(chunksData, null, 2));
+    
+    console.log(`\nGenerated ${chunks.length} chunks`);
+    console.log(`Chunks saved to: ${chunksPath}`);
+    
+    // Also log a summary to console
+    console.log('\nChunk Summary:');
+    console.log('='.repeat(50));
+    chunksData.forEach(chunk => {
+      console.log(`Chunk ${chunk.chunkNumber}: ${chunk.tokenCount} tokens`);
+    });
     
   } catch (error) {
     console.error('Error processing PDF:', error);
