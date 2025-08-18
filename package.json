@@ -15,6 +15,7 @@
     "typescript": "^5.9.2"
   },
   "dependencies": {
-    "chonkie": "^0.2.6"
+    "chonkie": "^0.2.6",
+    "dotenv": "^17.2.1"
   }
 }
