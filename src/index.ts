@@ -81,7 +81,7 @@ async function main() {
       };
     });
 
-    const chunksPath = "local/chunks.json";
+    const chunksPath = `local/${fileName}-chunks.json`;
     fs.writeFileSync(chunksPath, JSON.stringify(chunksData, null, 2));
 
     console.log(`\nGenerated ${chunks.length} chunks`);
