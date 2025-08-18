@@ -71,7 +71,7 @@ async function main() {
       const pageNumber = getPageNumber(startIndex, text);
 
       return {
-        chunkNumber: index + 1,
+        _id: `${fileName}-${index + 1}`,
         tokenCount: chunk?.tokenCount || 0,
         text: chunk?.text || "",
         startIndex: startIndex,
@@ -92,7 +92,7 @@ async function main() {
     console.log("=".repeat(50));
     chunksData.forEach((chunk) => {
       console.log(
-        `Chunk ${chunk.chunkNumber}: ${chunk.tokenCount} tokens (Page ${chunk.pageNumber}) - File: ${chunk.fileName}`
+        `Chunk ${chunk._id}: ${chunk.tokenCount} tokens (Page ${chunk.pageNumber}) - File: ${chunk.fileName}`
       );
     });
   } catch (error) {
