@@ -13,8 +13,8 @@ async function main() {
     const pdfPath = 'local/feats.pdf';
     const outputPath = 'local/feats.txt';
     
-    // Run pdftotext command
-    await execAsync(`pdftotext "${pdfPath}" "${outputPath}"`);
+    // Run pdftotext command with page markers
+    await execAsync(`pdftotext -layout -f 1 -l 999 "${pdfPath}" "${outputPath}"`);
     
     // Read the extracted text
     console.log('Reading extracted text...');
@@ -30,15 +30,49 @@ async function main() {
     // Chunk the extracted text
     console.log('Chunking text...');
     const chunks = await chunker.chunk(text);
+    
+    // Function to determine page number based on character position
+    // This is a simplified approach - we'll look for page markers in the text
+    function getPageNumber(charIndex: number, text: string): number {
+      // Look for page markers like "5476524", "5476525", etc. that appear in the text
+      const pageMarkers = text.match(/\n(\d{7})\n/g);
+      if (!pageMarkers) return 1;
+      
+      let currentPage = 1;
+      let lastMarkerPos = 0;
+      
+      for (let i = 0; i < pageMarkers.length; i++) {
+        const marker = pageMarkers[i];
+        if (marker) {
+          const markerPos = text.indexOf(marker, lastMarkerPos);
+          
+          if (charIndex >= markerPos) {
+            currentPage = i + 1;
+            lastMarkerPos = markerPos;
+          } else {
+            break;
+          }
+        }
+      }
+      
+      return currentPage;
+    }
 
     // Save chunks to JSON file
-    const chunksData = chunks.map((chunk, index) => ({
-      chunkNumber: index + 1,
-      tokenCount: chunk?.tokenCount || 0,
-      text: chunk?.text || '',
-      startIndex: chunk?.startIndex || 0,
-      endIndex: chunk?.endIndex || 0
-    }));
+    const chunksData = chunks.map((chunk, index) => {
+      const startIndex = chunk?.startIndex || 0;
+      const endIndex = chunk?.endIndex || 0;
+      const pageNumber = getPageNumber(startIndex, text);
+      
+      return {
+        chunkNumber: index + 1,
+        tokenCount: chunk?.tokenCount || 0,
+        text: chunk?.text || '',
+        startIndex: startIndex,
+        endIndex: endIndex,
+        pageNumber: pageNumber
+      };
+    });
     
     const chunksPath = 'local/chunks.json';
     fs.writeFileSync(chunksPath, JSON.stringify(chunksData, null, 2));
@@ -50,7 +84,7 @@ async function main() {
     console.log('\nChunk Summary:');
     console.log('='.repeat(50));
     chunksData.forEach(chunk => {
-      console.log(`Chunk ${chunk.chunkNumber}: ${chunk.tokenCount} tokens`);
+      console.log(`Chunk ${chunk.chunkNumber}: ${chunk.tokenCount} tokens (Page ${chunk.pageNumber})`);
     });
     
   } catch (error) {
