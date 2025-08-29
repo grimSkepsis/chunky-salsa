@@ -73,7 +73,7 @@ async function main() {
       return {
         _id: `${fileName}-${index + 1}`,
         tokenCount: chunk?.tokenCount || 0,
-        text: chunk?.text || "",
+        chunk_text: chunk?.text || "",
         startIndex: startIndex,
         endIndex: endIndex,
         pageNumber: pageNumber,

@@ -2,24 +2,32 @@ import { Pinecone } from "@pinecone-database/pinecone";
 import * as fs from "fs";
 import dotenv from "dotenv";
 import { getCommandLineArgs } from "./utils.js";
+import { z } from "zod";
 
 dotenv.config();
+
+const UpsertFlagSchema = z.object({
+  indexName: z.string().describe("The name of the Pinecone index to upsert to"),
+  namespace: z.string().describe("The namespace to upsert to"),
+  fileName: z.string().describe("The name of the file to upsert"),
+});
 
 async function main() {
   dotenv.config();
 
   // Get command line flags
   const flags = getCommandLineArgs();
-
-  if (!flags.indexName) {
-    console.error("Error: indexName is not set");
-    return;
+  let parsedFlags;
+  try {
+    parsedFlags = UpsertFlagSchema.parse(flags);
+  } catch (error) {
+    console.error("Error: invalid flags");
+    console.error(error);
+    process.exit(1);
   }
 
-  if (!flags.namespace) {
-    console.error("Error: namespace is not set");
-    return;
-  }
+  const { indexName, namespace, fileName } = parsedFlags;
+
   const apiKey = process.env.PINECONE_API_KEY;
   if (!apiKey) {
     console.error("Error: PINECONE_API_KEY is not set");
@@ -30,31 +38,17 @@ async function main() {
     apiKey: process.env.PINECONE_API_KEY ?? "<no-key>",
   });
 
-  // Use command line flag for index name, fallback to environment variable
-  const indexName =
-    (flags.indexName as string) ?? process.env.PINECONE_INDEX_NAME;
-  if (!indexName) {
-    console.error("Error: indexName is not set");
-    return;
-  }
-
-  // Get namespace from command line flag, fallback to environment variable or default
-  const namespace =
-    (flags.namespace as string) ?? process.env.PINECONE_NAMESPACE;
-
-  if (!namespace) {
-    console.error("Error: namespace is not set");
-    return;
-  }
   let index;
   try {
-    index = await pinecone.Index(indexName).namespace(namespace);
+    index = await pinecone.Index(parsedFlags.indexName);
+    const indexInfo = await index.describeIndexStats();
+    console.log(indexInfo);
+    index = index.namespace(parsedFlags.namespace);
   } catch (error) {
-    console.error(`Could not find index: ${indexName}`);
+    console.error(`Could not find index: ${parsedFlags.indexName}`);
     return;
   }
 
-  const fileName = flags.fileName as string;
   const chunks = JSON.parse(
     fs.readFileSync(`local/${fileName}-chunks.json`, "utf8")
   );
@@ -64,10 +58,14 @@ async function main() {
   );
 
   try {
-    // Upsert the records into a namespace
-    await index.upsertRecords(chunks);
+    for (let i = 0; i < chunks.length; i += 90) {
+      const batch = chunks.slice(i, i + 90);
+      // Upsert the records into a namespace
+      await index.upsertRecords(batch);
+    }
   } catch (error) {
     console.error("Error: could not upsert records");
+    console.error(error);
     return;
   }
   console.log(

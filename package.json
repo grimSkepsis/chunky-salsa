@@ -11,7 +11,9 @@
     "build": "tsc",
     "start": "node build/index.js",
     "chunk": "npm run build && npm run start",
-    "upsert": "npm run build && node build/upsert-to-vector.js"
+    "chunk-by-page": "npm run build && node build/chunk-by-page.js",
+    "upsert": "npm run build && node build/upsert-to-vector.js",
+    "create-index": "npm run build && node build/create-index.js"
   },
   "devDependencies": {
     "typescript": "^5.9.2"
@@ -20,6 +22,7 @@
     "@pinecone-database/pinecone": "^6.1.2",
     "chonkie": "^0.2.6",
     "dotenv": "^17.2.1",
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "zod": "^3.25.76"
   }
 }
